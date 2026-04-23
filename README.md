@@ -1,3 +1,13 @@
+> **Fork notice.** This is `sykfar/obsidian-clipper`, a fork of
+> [`obsidianmd/obsidian-clipper`](https://github.com/obsidianmd/obsidian-clipper)
+> that adapts the default template to a structured vault META schema
+> (see `02 Projekte/webclipper/Decisions/0002-clip-frontmatter-schema.md`
+> in the companion vault). Upstream-compatible — merges are pulled regularly.
+> All extension features, docs, and install paths below are from the original
+> project.
+
+---
+
 Obsidian Web Clipper helps you highlight and capture the web in your favorite browser. Anything you save is stored as durable Markdown files that you can read offline, and preserve for the long term.
 
 - **[Download Web Clipper](https://obsidian.md/clipper)**

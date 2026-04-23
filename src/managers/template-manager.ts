@@ -3,7 +3,6 @@ import { compressToUTF16, decompressFromUTF16 } from 'lz-string';
 import browser from '../utils/browser-polyfill';
 import { generalSettings } from '../utils/storage-utils';
 import { addPropertyType } from './property-types-manager';
-import { getMessage } from '../utils/i18n';
 
 export let templates: Template[] = [];
 export let editingTemplateIndex = -1;
@@ -110,23 +109,42 @@ async function prepareTemplateForSave(template: Template): Promise<[string[], st
 	return [chunks, null];
 }
 
+// Helper to generate unique IDs for properties without calling Date.now() many times in a row
+// (which can produce identical IDs when two calls land in the same millisecond).
+function propertyId(): string {
+	return Date.now().toString() + Math.random().toString(36).slice(2, 11);
+}
+
 export function createDefaultTemplate(): Template {
+	// Vault META Clip: aligned with vault-structure.md frontmatter schema.
+	// A web clip is a knowledge entry in the References category by default.
+	// See project webclipper, ADR 0002 (clip-frontmatter-schema) for rationale.
+	const projectSlug = 'webclipper';
 	return {
 		id: Date.now().toString() + Math.random().toString(36).slice(2, 11),
-		name: getMessage('defaultTemplateName'),
+		name: 'META Clip',
 		behavior: 'create',
-		noteNameFormat: '{{title}}',
-		path: 'Clippings',
+		noteNameFormat: '{{title|safe_name}}',
+		path: `02 Projekte/${projectSlug}/Knowledge/References`,
 		noteContentFormat: '{{content}}',
 		context: "",
 		properties: [
-			{ id: Date.now().toString() + Math.random().toString(36).slice(2, 11), name: 'title', value: '{{title}}' },
-			{ id: Date.now().toString() + Math.random().toString(36).slice(2, 11), name: 'source', value: '{{url}}' },
-			{ id: Date.now().toString() + Math.random().toString(36).slice(2, 11), name: 'author', value: '{{author|split:", "|wikilink|join}}' },
-			{ id: Date.now().toString() + Math.random().toString(36).slice(2, 11), name: 'published', value: '{{published}}' },
-			{ id: Date.now().toString() + Math.random().toString(36).slice(2, 11), name: 'created', value: '{{date}}' },
-			{ id: Date.now().toString() + Math.random().toString(36).slice(2, 11), name: 'description', value: '{{description}}' },
-			{ id: Date.now().toString() + Math.random().toString(36).slice(2, 11), name: 'tags', value: 'clippings' }
+			{ id: propertyId(), name: 'type', value: 'knowledge' },
+			{ id: propertyId(), name: 'category', value: 'References' },
+			{ id: propertyId(), name: 'project', value: projectSlug },
+			{ id: propertyId(), name: 'status', value: 'active' },
+			{ id: propertyId(), name: 'date', value: '{{date}}' },
+			{ id: propertyId(), name: 'updated', value: '{{date}}' },
+			{ id: propertyId(), name: 'tags', value: 'web-clip' },
+			{ id: propertyId(), name: 'source_url', value: '{{url}}' },
+			{ id: propertyId(), name: 'source_title', value: '{{title}}' },
+			{ id: propertyId(), name: 'author', value: '{{author|split:", "|wikilink|join}}' },
+			{ id: propertyId(), name: 'published', value: '{{published|date:"YYYY-MM-DD"}}' },
+			{ id: propertyId(), name: 'excerpt', value: '{{description}}' },
+			{ id: propertyId(), name: 'scope', value: 'project' },
+			{ id: propertyId(), name: 'confidence', value: 'medium' },
+			{ id: propertyId(), name: 'sources', value: '{{url}}' },
+			{ id: propertyId(), name: 'related', value: '' }
 		],
 		triggers: []
 	};
@@ -210,13 +228,28 @@ async function updateGlobalPropertyTypes(templates: Template[]): Promise<void> {
 	const newTypes: PropertyType[] = [];
 
 	const defaultTypes: { [key: string]: { type: string, defaultValue: string } } = {
+		// Vault META schema (see webclipper ADR 0002)
+		'type': { type: 'text', defaultValue: 'knowledge' },
+		'category': { type: 'text', defaultValue: 'References' },
+		'project': { type: 'text', defaultValue: 'webclipper' },
+		'status': { type: 'text', defaultValue: 'active' },
+		'date': { type: 'date', defaultValue: '{{date}}' },
+		'updated': { type: 'date', defaultValue: '{{date}}' },
+		'tags': { type: 'multitext', defaultValue: 'web-clip' },
+		'source_url': { type: 'text', defaultValue: '{{url}}' },
+		'source_title': { type: 'text', defaultValue: '{{title}}' },
+		'author': { type: 'multitext', defaultValue: '{{author|split:", "|wikilink|join}}' },
+		'published': { type: 'date', defaultValue: '{{published|date:"YYYY-MM-DD"}}' },
+		'excerpt': { type: 'text', defaultValue: '{{description}}' },
+		'scope': { type: 'text', defaultValue: 'project' },
+		'confidence': { type: 'text', defaultValue: 'medium' },
+		'sources': { type: 'multitext', defaultValue: '{{url}}' },
+		'related': { type: 'multitext', defaultValue: '' },
+		// Upstream legacy (kept so existing user templates still validate)
 		'title': { type: 'text', defaultValue: '{{title}}' },
 		'source': { type: 'text', defaultValue: '{{url}}' },
-		'author': { type: 'multitext', defaultValue: '{{author|split:", "|wikilink|join}}' },
-		'published': { type: 'date', defaultValue: '{{published}}' },
 		'created': { type: 'date', defaultValue: '{{date}}' },
-		'description': { type: 'text', defaultValue: '{{description}}' },
-		'tags': { type: 'multitext', defaultValue: 'clippings' }
+		'description': { type: 'text', defaultValue: '{{description}}' }
 	};
 
 	templates.forEach(template => {
